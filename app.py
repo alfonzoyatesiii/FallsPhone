@@ -138,21 +138,29 @@ div[data-testid="stForm"] { background:var(--card); border:1px solid var(--line)
   table.trace th:nth-child(4), table.trace td:nth-child(4) { display:none; }
   .stTabs [data-baseweb="tab"] { padding: 8px 8px; font-size: .95rem; }
 }
-/* force readable light controls even if the viewer's device is in dark mode */
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--bg) !important; color: var(--ink) !important; }
-.stApp label, .stApp [data-testid="stWidgetLabel"] *, .stApp [data-testid="stCaptionContainer"] *, .stApp .stMarkdown *, .stApp [data-testid="stExpander"] summary * { color: var(--ink); }
-.stApp [data-testid="stCaptionContainer"] * { color: var(--muted); }
+/* force a light look even when the viewer's device or Streamlit theme is dark */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--bg) !important; }
+.stApp [data-testid="stMarkdownContainer"] > p, .stApp [data-testid="stMarkdownContainer"] > ul li, .stApp [data-testid="stMarkdownContainer"] > ol li { color: var(--ink); }
+.stApp [data-testid="stHeading"], .stApp [data-testid="stHeading"] * { color: var(--blue-deep) !important; }
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] * { color: var(--muted) !important; opacity: 1 !important; }
+.stApp [data-testid="stWidgetLabel"], .stApp [data-testid="stWidgetLabel"] *, .stApp [data-testid="stCheckbox"] label, .stApp [data-testid="stCheckbox"] label * { color: var(--ink) !important; }
+.stApp [data-testid="stExpander"] details, .stApp [data-testid="stExpander"] summary { background:#fff !important; color:var(--ink) !important; border-color:var(--line) !important; }
+.stApp [data-testid="stExpander"] summary *, .stApp [data-testid="stExpander"] summary svg { color:var(--ink) !important; fill:var(--ink) !important; }
+.stApp [data-testid="stExpander"] [data-testid="stMarkdownContainer"] > p { color:var(--ink); }
 .stApp textarea, .stApp input { background:#fff !important; color:var(--ink) !important; -webkit-text-fill-color:var(--ink) !important; caret-color:var(--ink); }
-div[data-baseweb="select"] *, div[data-baseweb="select"] input { color:var(--ink) !important; -webkit-text-fill-color:var(--ink) !important; }
+.stApp textarea::placeholder, .stApp input::placeholder { color:#6b7a90 !important; -webkit-text-fill-color:#6b7a90 !important; opacity:1; }
+div[data-baseweb="select"] > div, div[data-baseweb="select"] input { background:#fff !important; color:var(--ink) !important; -webkit-text-fill-color:var(--ink) !important; }
+div[data-baseweb="select"] span, div[data-baseweb="select"] div { color:var(--ink) !important; }
 div[data-baseweb="select"] svg { fill:var(--ink) !important; }
-div[data-baseweb="popover"], div[data-baseweb="popover"] > div, ul[role="listbox"], div[role="listbox"] { background:#fff !important; color:var(--ink) !important; }
-li[role="option"] *, div[role="option"] * { color:var(--ink) !important; }
-li[role="option"]:hover, li[aria-selected="true"], div[role="option"]:hover { background:#e6eefb !important; }
-[data-testid="stExpander"] { background:#fff; border-color:var(--line); }
-.stApp [data-testid="stCheckbox"] label span, .stApp [data-testid="stCheckbox"] p { color:var(--ink) !important; }
-.stApp [data-testid="stBaseButton-secondary"], .stApp [data-testid="stFormSubmitButton"] button[kind="secondary"] { background:#fff; color:var(--ink); border:1.5px solid #8a97ad; }
-.stApp [data-testid="stBaseButton-primary"] p, .stApp [data-testid="stBaseButton-primary"] { color:#fff; }
-.st-key-bottomnav [data-testid="stBaseButton-primary"], .st-key-bottomnav [data-testid="stBaseButton-primary"] p { color:var(--blue) !important; }
+div[data-baseweb="popover"], div[data-baseweb="popover"] > div, div[data-baseweb="menu"], ul[role="listbox"] { background:#fff !important; }
+li[role="option"], li[role="option"] * { background:#fff; color:var(--ink) !important; -webkit-text-fill-color:var(--ink) !important; }
+li[role="option"]:hover, li[role="option"]:hover *, li[aria-selected="true"], li[aria-selected="true"] * { background:#e6eefb !important; }
+.stApp [data-testid="stBaseButton-secondary"] { background:#fff; border:1.5px solid #8a97ad; }
+.stApp [data-testid="stBaseButton-secondary"] p, .stApp [data-testid="stBaseButton-secondary"] span { color:var(--ink); }
+.stApp [data-testid="stBaseButton-primary"], .stApp [data-testid="stBaseButton-primary"] p { color:#fff; }
+.st-key-bottomnav button, .st-key-bottomnav button p, .st-key-bottomnav button span { color:var(--muted) !important; }
+.st-key-bottomnav [data-testid="stBaseButton-primary"], .st-key-bottomnav [data-testid="stBaseButton-primary"] p, .st-key-bottomnav [data-testid="stBaseButton-primary"] span { color:var(--blue) !important; }
+[class*="st-key-back_"] button, [class*="st-key-back_"] button p, .st-key-to_results button p { color:var(--blue) !important; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; transition:none !important; } }
 """
 
@@ -411,28 +419,21 @@ def progress(n):
     return "<div class='prog'>" + "".join(f"<span class='{'on' if i < n else ''}'></span>" for i in range(4)) + "</div>"
 
 
-MOBILE_NAV = ("@media (max-width:699px){.st-key-bottomnav{top:3.75rem !important;bottom:auto !important;left:0 !important;transform:none !important;width:100vw !important;"
-              "border-top:0 !important;border-bottom:1.5px solid var(--line);border-radius:0 !important;box-shadow:0 4px 12px rgba(11,31,58,.08) !important;padding:4px 8px 4px !important}"
-              ".st-key-bottomnav button{min-height:48px !important}"
-              ".block-container{padding-top:9rem !important;padding-bottom:3rem !important}}")
-
-
 def layout(narrow):
-    """Flow screens sit inside a phone-shaped frame on desktop; the three information pages use the full width.
-    On phones the tab bar moves to the top, because Streamlit Cloud's own badge and profile icon cover the bottom-right corner."""
+    """Flow screens sit inside a phone-shaped frame on desktop; the three information pages use the full width."""
     if narrow:
         return ("<style>"
                 "@media (min-width:700px){"
                 "header[data-testid='stHeader']{display:none}"
                 ".stApp{background:#dfe6f1 !important}"
-                "[data-testid='stMain'],section.main{scrollbar-width:none}[data-testid='stMain']::-webkit-scrollbar{display:none}"
+                "[data-testid='stMain']{scrollbar-width:none}[data-testid='stMain']::-webkit-scrollbar{display:none}"
                 ".stApp::before{content:'';position:fixed;top:14px;bottom:14px;left:50%;width:504px;transform:translateX(-50%);box-sizing:border-box;"
                 "border:12px solid #14233a;border-radius:46px;box-shadow:0 0 0 100vmax #dfe6f1;z-index:998;pointer-events:none}"
-                ".block-container{max-width:456px !important;padding:3.2rem 1.2rem 8rem !important;background:var(--bg)}"
-                ".st-key-bottomnav{width:456px !important;bottom:26px !important;border-radius:0 0 34px 34px;border-top:1.5px solid var(--line);padding:6px 8px 12px}}"
-                "@media (max-width:699px){.stApp{background:var(--bg) !important}.block-container{max-width:100% !important;padding-left:.9rem !important;padding-right:.9rem !important}}"
-                + MOBILE_NAV + "</style>")
-    return ("<style>@media (min-width:700px){.st-key-bottomnav{width:min(100vw,1040px)}.block-container{padding-bottom:7rem}}" + MOBILE_NAV + "</style>")
+                ".block-container{max-width:480px !important;padding:3.2rem 1.4rem 8rem !important;background:var(--bg)}"
+                ".st-key-bottomnav{width:480px !important;bottom:26px !important;border-radius:0 0 34px 34px;border-top:1.5px solid var(--line);box-shadow:none;padding:6px 8px 8px}}"
+                "@media (max-width:699px){.stApp{background:var(--bg) !important}.block-container{max-width:100% !important;padding:4rem .9rem 7rem !important}}"
+                "</style>")
+    return "<style>@media (min-width:700px){.st-key-bottomnav{width:min(100vw,1040px)}.block-container{padding-bottom:7rem}}</style>"
 
 
 def bottom_nav(screen):
@@ -542,7 +543,7 @@ def show_results(result, groups, info):
     if result["group_context"]:
         st.markdown(group_card(result["group_context"], show_admission=result["mode"] != "self"), unsafe_allow_html=True)
         with st.expander("See where these cases sit on the story map"):
-            st.plotly_chart(story_map(groups, cases), use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(story_map(groups, cases), use_container_width=True, theme=None, config={"displayModeBar": False})
             st.caption("Each dot is a note. Notes with similar wording sit close together. Amber dots are your matched cases.")
     with st.expander("How this answer was produced (step by step)"):
         st.markdown(trace_table(result["trace"]), unsafe_allow_html=True)
@@ -821,7 +822,7 @@ def about_page():
     fig.add_trace(go.Scatter(x=a["calibration_pred"], y=a["calibration_obs"], mode="lines+markers", name="Model", line=dict(color="#12215c"), marker=dict(size=8, color="#e0a030")))
     fig.update_layout(height=320, margin=dict(l=8, r=8, t=8, b=8), paper_bgcolor="white", plot_bgcolor="white", xaxis_title="Predicted admission rate",
                       yaxis_title="Actual admission rate", legend=dict(orientation="h", y=-0.3), font=dict(family="Inter, sans-serif", color="#14233a"))
-    st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+    st.plotly_chart(fig, use_container_width=True, theme=None, config={"displayModeBar": False})
     st.markdown("**Limits.** Both methods describe how past notes were worded and how those visits ended. They do not describe a person's risk. "
                 "The data covers only people who reached an emergency department, so minor falls are missing, and only 104 notes record a death, too few to model.")
 
