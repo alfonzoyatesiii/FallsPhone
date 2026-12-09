@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from agent import AGE_BANDS, CATEGORY_LABELS, DEFAULT_CHAT_MODEL, LLM, PLACES, AdmissionModel, SearchIndex, run_agent
-from brief import TIER_WORDS, brief_body, brief_document, brief_text, build_brief, factor_counts, home_sections, tier
+from brief import TIER_WORDS, case_label, case_labels, brief_body, brief_document, brief_text, build_brief, factor_counts, home_sections, tier
 
 
 # ======================================================================
@@ -179,6 +179,16 @@ div[role="dialog"] a, div[role="dialog"] a * { color:#fff !important; }
 .chiprow { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
 .pillc { display:inline-flex; align-items:center; gap:6px; background:#e6eefb; color:var(--blue); font-weight:600; font-size:.9rem; border-radius:999px; padding:5px 12px; }
 .dots { display:flex; gap:6px; }.dots span { width:20px; height:6px; border-radius:3px; background:#c9d3e3; }.dots span.on { background:var(--blue); }
+@keyframes inR0 { from { opacity:0; transform:translateX(40px); border-color:#e0a030 } to { opacity:1; transform:none } }
+@keyframes inR1 { from { opacity:0; transform:translateX(40px); border-color:#e0a030 } to { opacity:1; transform:none } }
+@keyframes inL0 { from { opacity:0; transform:translateX(-40px); border-color:#e0a030 } to { opacity:1; transform:none } }
+@keyframes inL1 { from { opacity:0; transform:translateX(-40px); border-color:#e0a030 } to { opacity:1; transform:none } }
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+.slide { animation-duration:.38s; animation-timing-function:ease-out; animation-fill-mode:both; }
+.slide.R0 { animation-name:inR0 } .slide.R1 { animation-name:inR1 } .slide.L0 { animation-name:inL0 } .slide.L1 { animation-name:inL1 }
+.slide .casebox { border-color:inherit }
+.slide .num { background:var(--blue-deep); color:#fff; border-radius:999px; padding:3px 12px; font-weight:700; letter-spacing:.04em }
+@media (prefers-reduced-motion: reduce) { .slide.R0,.slide.R1,.slide.L0,.slide.L1 { animation-name:fadeIn } }
 .casebox { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:18px 18px 16px; margin:0 0 12px; }
 .casebox .line { font-family:var(--serif); font-size:1.2rem; line-height:1.4; color:var(--blue-deep); font-weight:600; margin:0 0 8px; }
 .sign { display:flex; align-items:center; gap:12px; margin:8px 0; font-size:1.02rem; }
@@ -408,9 +418,9 @@ def summary_text(result):
     lines = [f"Fall Case Review Assistant - {MODE_NAMES[result['mode']]}", f"Description: {result['description']}", ""]
     s = result["summary"]
     if s:
-        lines += [s["headline"], ""] + [f"- {i['text']} ({', '.join(i['cases'])})" for i in s["what_cases_show"]]
-        lines += ["", "Questions and things to check:"] + [f"- {i['text']} ({', '.join(i['cases'])})" for i in s["checks"]]
-    lines += ["", "Cases used (NEISS 2024):"] + [f"{r.case_id} = NEISS {r.case_number}" for r in result["cases"].itertuples()]
+        lines += [s["headline"], ""] + [f"- {i['text']} ({case_labels(', '.join(i['cases']))})" for i in s["what_cases_show"]]
+        lines += ["", "Questions and things to check:"] + [f"- {i['text']} ({case_labels(', '.join(i['cases']))})" for i in s["checks"]]
+    lines += ["", "Cases used (NEISS 2024):"] + [f"{case_label(r.case_id)} = NEISS record {r.case_number}" for r in result["cases"].itertuples()]
     lines += ["", "Not medical advice. Built from public emergency-department notes."]
     return "\n".join(lines)
 
@@ -455,6 +465,7 @@ def goto(screen):
 
 
 def choose_role(mode):
+    reset_check()
     st.session_state["_mode"] = mode
     goto("when")
 
@@ -476,6 +487,32 @@ def choose_first(first):
 
 def next_case(step):
     st.session_state["_case_i"] = st.session_state.get("_case_i", 0) + step
+    st.session_state["_case_dir"] = "R" if step > 0 else "L"
+    st.session_state["_case_tick"] = st.session_state.get("_case_tick", 0) + 1
+
+
+FLOW = ("when", "safety", "emergency", "watch", "describe", "path", "results", "explore", "brief")
+CHECK_KEYS = ("_when", "_checked", "_first", "_case_i", "_case_for", "_desc", "_ticks", "_notes", "result", "_urgent_seen", "_resume", "_case_dir", "_case_tick")
+
+
+def reset_check():
+    for k in CHECK_KEYS:
+        st.session_state.pop(k, None)
+    st.session_state["_box_n"] = st.session_state.get("_box_n", 0) + 1
+
+
+def start_new_check():
+    reset_check()
+    goto("when")
+
+
+def go_home_asking():
+    """Home while a check is under way asks first, so a misclick does not throw the answers away."""
+    goto("leave")
+
+
+def resume_check():
+    goto(st.session_state.get("_resume") or "when")
 
 
 def progress(n):
@@ -500,8 +537,10 @@ def layout(narrow):
 
 
 def bottom_nav(screen):
-    here = "check" if screen in ("when", "safety", "emergency", "watch", "describe", "path", "results", "explore", "brief") else "home" if screen == "who" else "saved" if screen == "saved" else "more"
-    tabs = [("check", "Check", ":material/search:", "when"), ("home", "Home", ":material/home:", "who"),
+    here = "check" if screen in FLOW else "home" if screen in ("who", "leave") else "saved" if screen == "saved" else "more"
+    in_flow = screen in FLOW or (screen == "leave" and st.session_state.get("_resume"))
+    tabs = [("check", "Check", ":material/search:", st.session_state.get("_resume") or "when"),
+            ("home", "Home", ":material/home:", "leave" if in_flow and screen != "when" else "who"),
             ("saved", "Saved", ":material/menu_book:", "saved"), ("more", "More", ":material/more_horiz:", "more")]
     with st.container(key="bottomnav"):
         for col, (k, label, icon, target) in zip(st.columns(4), tabs):
@@ -627,13 +666,14 @@ def show_results(result, groups, info):
     st.session_state["_case_i"] = i
     row = cases.iloc[i]
     dots = "<div class='dots'>" + "".join(f"<span class='{'on' if k == i else ''}'></span>" for k in range(n)) + "</div>"
-    st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:center;margin:0 0 8px'><span class='src'><b>CASE {i + 1} OF {n}</b></span>{dots}</div>", unsafe_allow_html=True)
     age = f"{int(row['age_years'])}-year-old" if row["age_years"] == row["age_years"] else "Age not stated"
-    st.markdown("<div class='casebox'><div class='chiprow'>"
+    slide = f"slide {st.session_state.get('_case_dir', 'R')}{st.session_state.get('_case_tick', 0) % 2}" if st.session_state.get("_case_tick") else "slide R0"
+    st.markdown(f"<div class='{slide}'><div style='display:flex;justify-content:space-between;align-items:center;margin:0 0 8px'><span class='num'>CASE {i + 1} OF {n}</span>{dots}</div>"
+                "<div class='casebox'><div class='chiprow'>"
                 f"<span class='pillc'>{ico(TAG_ICON.get(row['tag'], 'dot'), size=16)} {esc(CATEGORY_LABELS[row['tag']])}</span>"
                 f"<span class='pillc'>{esc(str(row['location_label']))}</span></div>"
                 f"<p class='line'>{esc(age)} {esc(str(row['sex_label']).lower())}</p>"
-                f"<p class='src' style='margin:0'>Ended in: {esc(str(row['disposition_label']))}</p></div>", unsafe_allow_html=True)
+                f"<p class='src' style='margin:0'>Ended in: {esc(str(row['disposition_label']))}</p></div></div>", unsafe_allow_html=True)
     with st.expander("Read the original note"):
         st.markdown(case_card(row), unsafe_allow_html=True)
         if st.button("This tag looks wrong", key=f"flag_{row['case_id']}_{row['case_number']}"):
@@ -664,11 +704,32 @@ def show_results(result, groups, info):
 # ---------- screens ----------
 def screen_who():
     st.markdown(progress(1) + hero(), unsafe_allow_html=True)
-    st.markdown("### Who is using this?")
+    if st.session_state.get("_resume"):
+        st.markdown("<div class='card'><b>You have a check in progress.</b> Your answers are saved.</div>", unsafe_allow_html=True)
+        st.button("Continue where you left off", key="resume_home", type="primary", icon=":material/play_arrow:", on_click=resume_check, use_container_width=True)
+        st.markdown("### Or start a new check")
+    else:
+        st.markdown("### Who is using this?")
     for key, title, sub in ROLES:
         st.markdown(f"<p style='margin:14px 0 4px;color:var(--muted)'>{sub}</p>", unsafe_allow_html=True)
         st.button(title, key=f"role_{key}", on_click=choose_role, args=(key,), use_container_width=True)
     st.caption("Not medical advice. In an emergency, call your local emergency number.")
+
+
+def resume_banner(key):
+    """Shown on Saved and More while a check is under way, so a stray tap there is one tap from undone."""
+    if st.session_state.get("_resume"):
+        st.markdown("<div class='card'><b>You have a check in progress.</b> Your answers are saved.</div>", unsafe_allow_html=True)
+        st.button("Continue your check", key=key, type="primary", icon=":material/play_arrow:", on_click=resume_check, use_container_width=True)
+
+
+def screen_leave():
+    st.markdown(progress(1), unsafe_allow_html=True)
+    page_title("Leave this check?", "Your answers are kept. You can pick up right where you stopped.")
+    st.button("Keep going", key="leave_stay", type="primary", icon=":material/arrow_back:", on_click=resume_check, use_container_width=True)
+    st.button("Go to the home screen", key="leave_home", on_click=goto, args=("who",), use_container_width=True)
+    st.button("Throw this check away and start over", key="leave_reset", on_click=start_new_check, use_container_width=True)
+    st.caption("Going home does not delete anything. Only the last button does.")
 
 
 def screen_when():
@@ -865,10 +926,11 @@ def screen_brief():
         if not any(e["id"] == entry["id"] for e in saved):
             saved.append(entry)
         st.markdown(notice("info", "Saved to this session. Open Saved to add a note or download your reviews.", "Saved."), unsafe_allow_html=True)
-    st.button("Start a new check", key="new_check", on_click=goto, args=("when",), use_container_width=True)
+    st.button("Start a new check", key="new_check", on_click=start_new_check, use_container_width=True)
 
 
 def screen_more():
+    resume_banner("resume_more")
     page_title("More", "How the assistant works, how it was tested, and the data and models behind it.")
     for screen, title, sub in [("how", "How it works", "The nine steps, which use AI, code, or machine learning, and what happens when it cannot answer."),
                                ("evaluation", "Evaluation", "The 37 test cases, three systems compared, and where the assistant failed."),
@@ -880,12 +942,14 @@ def screen_more():
 
 def screen_info(page_fn):
     st.button("← More", key="back_more", on_click=goto, args=("more",))
+    resume_banner("resume_info")
     page_fn()
     st.markdown(footer(), unsafe_allow_html=True)
 
 
 # ---------- screen 2: saved reviews ----------
 def saved_page():
+    resume_banner("resume_saved")
     page_title("Saved reviews", "Reviews you save while using the app. They live in this browser session; download them to keep them.")
     st.markdown(notice("info", "Nothing is stored on a server. Download your reviews to a file and upload that file later to restore them. Do not save reviews that contain names or addresses.", "Your data stays with you."), unsafe_allow_html=True)
     saved = st.session_state.setdefault("saved", [])
@@ -914,7 +978,7 @@ def saved_page():
             if entry.get("ticked"):
                 body.append("<p><b>Ticked in the checklist</b></p><ul class='items'>" + "".join(f"<li>{esc(t)}</li>" for t in entry["ticked"]) + "</ul>")
             if entry["cases"]:
-                body.append("<p class='src'>Cases: " + esc("; ".join(f"{c['case_id']} (NEISS {c['case_number']}): {c['tag']}" for c in entry["cases"])) + "</p>")
+                body.append("<p class='src'>Cases: " + esc("; ".join(f"{case_label(c['case_id'])} (NEISS record {c['case_number']}): {c['tag']}" for c in entry["cases"])) + "</p>")
             if entry["group"]:
                 body.append(f"<p class='src'>Story group: {esc(entry['group'])}" + (f" · past admission estimate about {entry['admission_pct']}%" if entry["admission_pct"] is not None else "") + "</p>")
             st.markdown("".join(body), unsafe_allow_html=True)
@@ -1011,13 +1075,15 @@ def about_page():
                 "The data covers only people who reached an emergency department, so minor falls are missing, and only 104 notes record a death, too few to model.")
 
 
-SCREENS = {"who": screen_who, "when": screen_when, "safety": screen_safety, "emergency": screen_emergency, "watch": screen_watch, "path": screen_path, "describe": screen_describe, "results": screen_results, "explore": screen_explore, "brief": screen_brief,
+SCREENS = {"who": screen_who, "when": screen_when, "safety": screen_safety, "emergency": screen_emergency, "leave": screen_leave, "watch": screen_watch, "path": screen_path, "describe": screen_describe, "results": screen_results, "explore": screen_explore, "brief": screen_brief,
            "saved": saved_page, "more": screen_more, "how": lambda: screen_info(how_page), "evaluation": lambda: screen_info(evaluation_page),
            "models": lambda: screen_info(about_page)}
 screen = st.session_state.get("screen", "who")
 if screen not in SCREENS:
     screen = "who"
 st.markdown(layout(screen not in SCREENS_WIDE), unsafe_allow_html=True)
+if screen in FLOW:
+    st.session_state["_resume"] = screen
 SCREENS[screen]()
 if screen == "saved":
     st.markdown(footer(), unsafe_allow_html=True)

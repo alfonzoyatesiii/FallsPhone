@@ -76,3 +76,25 @@ if __name__ == "__main__":
                 failed += 1
                 print("FAIL", name, type(e).__name__, e)
     sys.exit(1 if failed else 0)
+
+
+def test_brief_shows_when_it_happened_and_check():
+    b = build_brief("home", "Family or caregiver", "Dad tripped on a rug.", "", [], [], [], "", None, None, "", [],
+                    happened="Earlier today", checked="everyone seemed okay")
+    assert "When it happened" in brief_body(b) and "Earlier today" in brief_body(b) and "everyone seemed okay" in brief_body(b)
+    assert "WHEN IT HAPPENED" in brief_text(b)
+
+
+def test_brief_without_when_still_builds():
+    b = build_brief("home", "Family or caregiver", "Dad tripped on a rug.", "", [], [], [], "", None, None, "", [])
+    assert "When it happened" not in brief_body(b)
+
+
+def test_case_codes_are_spelled_out():
+    from brief import case_label, case_labels, build_brief, brief_body, brief_text
+    assert case_label("C3") == "Case 3"
+    assert case_labels("Stairs (C1, C12)") == "Stairs (Case 1, Case 12)"
+    b = build_brief("home", "Caregiver", "fell", "h", ["Stairs (C1, C2)"], [], [], "", None, None, "", [{"case_id": "C1", "case_number": "123", "tag": "Stairs"}])
+    html, txt = brief_body(b), brief_text(b)
+    assert "Case 1 = NEISS record 123" in html and "C1 =" not in html
+    assert "Case 1 = NEISS record 123" in txt and "Case 1, Case 2" in txt

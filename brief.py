@@ -57,10 +57,24 @@ def home_sections(narratives):
     return [s for _, _, s in sorted(scored, key=lambda x: (x[0], x[1]))]
 
 
+def case_label(cid):
+    """C1 -> Case 1, so nobody has to guess what the short code means."""
+    m = re.fullmatch(r"C(\d+)", str(cid).strip())
+    return f"Case {m.group(1)}" if m else str(cid)
+
+
+def case_labels(text):
+    """Swap any C1-style codes inside a sentence for Case 1."""
+    return re.sub(r"\bC(\d+)\b", r"Case \1", str(text))
+
+
+CASE_KEY = "Case 1, Case 2 and so on follow the order of the similar cases on the results screen. The NEISS number is that note's record number in the public data."
+
+
 def build_brief(kind, role, description, headline, shows, ticked, open_items, notes, admission_pct, base_pct, group_label, cases, when=None, happened="", checked=""):
     """kind is 'bedside' (facility checks) or 'home' (CDC-style home checklist). All text is plain; escaping happens when it is rendered."""
     return {"kind": kind, "role": role, "when": when or datetime.now().strftime("%Y-%m-%d %H:%M"), "description": description[:1200],
-            "headline": headline, "shows": list(shows), "ticked": list(ticked), "open": list(open_items), "notes": (notes or "")[:1000].strip(),
+            "headline": headline, "shows": [case_labels(s) for s in shows], "ticked": list(ticked), "open": list(open_items), "notes": (notes or "")[:1000].strip(),
             "admission_pct": admission_pct, "base_pct": base_pct, "group": group_label, "cases": list(cases),
             "happened": happened or "", "checked": checked or ""}
 
@@ -93,7 +107,7 @@ def brief_body(b):
                      f"(all notes: {b['base_pct']}%). This describes past visits, not this person.</p>")
     if b["group"]:
         parts.append(f"<h4>Story group</h4><p>{esc(b['group'])}</p>")
-    parts.append("<h4>Cases used (NEISS 2024)</h4><p class='meta'>" + esc("; ".join(f"{c['case_id']} = NEISS {c['case_number']} ({c['tag']})" for c in b["cases"])) + "</p>")
+    parts.append("<h4>Cases used (NEISS 2024)</h4><p class='meta'>" + esc("; ".join(f"{case_label(c['case_id'])} = NEISS record {c['case_number']} ({c['tag']})" for c in b["cases"])) + f"</p><p class='meta'>{esc(CASE_KEY)}</p>")
     parts.append(f"<p class='meta foot'>{esc(FOOTER)}</p>")
     return "".join(parts)
 
@@ -127,5 +141,5 @@ def brief_text(b):
                   "This describes past visits, not this person.", ""]
     if b["group"]:
         lines += ["STORY GROUP", b["group"], ""]
-    lines += ["CASES USED (NEISS 2024)"] + [f"{c['case_id']} = NEISS {c['case_number']} ({c['tag']})" for c in b["cases"]] + ["", FOOTER]
+    lines += ["CASES USED (NEISS 2024)"] + [f"{case_label(c['case_id'])} = NEISS record {c['case_number']} ({c['tag']})" for c in b["cases"]] + [CASE_KEY, "", FOOTER]
     return "\n".join(lines)

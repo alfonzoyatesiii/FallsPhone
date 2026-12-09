@@ -133,6 +133,15 @@ def test_red_flags():
     assert len(r["flags"]) >= 2
 
 
+def test_red_flags_in_short_panicked_text():
+    """Short, hurried wording still triggers the urgent notice (code rules, no AI needed)."""
+    from agent import detect_red_flags
+    assert detect_red_flags("mom fell and hit her head, she is on warfarin help")
+    assert detect_red_flags("he can't get up and says his hip hurts a lot")
+    assert detect_red_flags("my wife fainted in the kitchen")
+    assert detect_red_flags("tripped on the rug, no pain") == []
+
+
 def test_auto_place_broadens():
     plan = {"alternate_phrases": [], "place": "home", "factors": []}
     r = run(FakeLLM(plan=plan, tags=tags_for, summary=good_summary), desc="nursing home resident fell out of bed", )
