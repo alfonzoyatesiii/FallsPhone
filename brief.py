@@ -86,35 +86,37 @@ def _titles(b):
 
 
 def brief_body(b):
-    """The brief as HTML (every value escaped). Used on screen and inside the downloadable page."""
+    """The brief as HTML (every value escaped), one card per section. Used on screen and inside the downloadable page."""
     tick_title, open_title = _titles(b)
     ul = lambda items: "<ul>" + "".join(f"<li>{esc(t)}</li>" for t in items) + "</ul>"
-    parts = [f"<h2>Fall review brief</h2><p class='meta'>{esc(b['role'])} &middot; prepared {esc(b['when'])} &middot; no names stored</p>",
-             f"<h4>What happened (your words)</h4><p>{esc(b['description'])}</p>"]
+    sec = lambda title, inner, cls="": f"<div class='bsec {cls}'><h4>{title}</h4>{inner}</div>"
+    parts = [f"<div class='bsec head'><h2>Fall review brief</h2><p class='meta'>{esc(b['role'])} &middot; prepared {esc(b['when'])} &middot; no names stored</p></div>"]
     if b.get("happened"):
-        parts.insert(1, f"<h4>When it happened</h4><p><b>{esc(b['happened'])}</b>" + (f". Checked on them first: {esc(b['checked'])}." if b.get("checked") else "") + "</p>")
+        parts.append(sec("When it happened", f"<p><b>{esc(b['happened'])}</b>" + (f". Checked on them first: {esc(b['checked'])}." if b.get("checked") else "") + "</p>", "first"))
+    parts.append(sec("What happened (your words)", f"<p>{esc(b['description'])}</p>"))
     if b["headline"]:
-        parts.append(f"<h4>What similar cases show</h4><p><b>{esc(b['headline'])}</b></p>" + (ul(b["shows"]) if b["shows"] else ""))
-    parts.append(f"<h4>{tick_title}</h4>" + (ul(b["ticked"]) if b["ticked"] else "<p class='meta'>Nothing ticked.</p>"))
+        parts.append(sec("What similar cases show", f"<p><b>{esc(b['headline'])}</b></p>" + (ul(b["shows"]) if b["shows"] else "")))
+    parts.append(sec(tick_title, ul(b["ticked"]) if b["ticked"] else "<p class='meta'>Nothing ticked.</p>"))
     if b["open"]:
-        parts.append(f"<h4>{open_title}</h4>" + ul(b["open"]))
+        parts.append(sec(open_title, ul(b["open"])))
     if b["kind"] == "home":
-        parts.append(f"<h4>Bring to the doctor</h4><p>{esc(DOCTOR_REMINDER)}</p>")
+        parts.append(sec("Bring to the doctor", f"<p>{esc(DOCTOR_REMINDER)}</p>"))
     if b["notes"]:
-        parts.append(f"<h4>Your notes</h4><p>{esc(b['notes'])}</p>")
+        parts.append(sec("Your notes", f"<p>{esc(b['notes'])}</p>"))
     if b["admission_pct"] is not None:
-        parts.append(f"<h4>How past visits like this ended</h4><p>About {b['admission_pct']}% of past visits whose notes read like this ended in hospital admission "
-                     f"(all notes: {b['base_pct']}%). This describes past visits, not this person.</p>")
+        parts.append(sec("How past visits like this ended", f"<p>About {b['admission_pct']} in 100 past visits whose notes read like this ended with the person admitted to the hospital "
+                         f"(all notes: {b['base_pct']} in 100). This describes past visits, not this person.</p>"))
     if b["group"]:
-        parts.append(f"<h4>Story group</h4><p>{esc(b['group'])}</p>")
-    parts.append("<h4>Cases used (NEISS 2024)</h4><p class='meta'>" + esc("; ".join(f"{case_label(c['case_id'])} = NEISS record {c['case_number']} ({c['tag']})" for c in b["cases"])) + f"</p><p class='meta'>{esc(CASE_KEY)}</p>")
+        parts.append(sec("Story group", f"<p>{esc(b['group'])}</p>"))
+    parts.append(sec("Cases used (NEISS 2024)", "<p class='meta'>" + esc("; ".join(f"{case_label(c['case_id'])} = NEISS record {c['case_number']} ({c['tag']})" for c in b["cases"])) + f"</p><p class='meta'>{esc(CASE_KEY)}</p>", "key"))
     parts.append(f"<p class='meta foot'>{esc(FOOTER)}</p>")
     return "".join(parts)
 
 
 def brief_document(b):
     """A standalone page the user can save, open, and print or save as PDF."""
-    css = ("body{font-family:Arial,Helvetica,sans-serif;color:#14233a;max-width:680px;margin:32px auto;padding:0 20px;line-height:1.5}"
+    css = ("body{font-family:Arial,Helvetica,sans-serif;color:#14233a;background:#f3f6fb;max-width:680px;margin:32px auto;padding:0 20px;line-height:1.5}"
+           ".bsec{background:#fff;border:1.5px solid #c9d3e3;border-radius:14px;padding:10px 16px 12px;margin:0 0 12px;break-inside:avoid}.bsec.first{border-color:#1f4e9c}.bsec.key{background:#e6eefb}"
            "h2{margin:0 0 4px;color:#0b1f3a}h4{margin:18px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#475970}"
            "p{margin:4px 0}ul{margin:4px 0;padding-left:20px}.meta{color:#475970;font-size:14px}.foot{border-top:1px solid #d6e0ee;padding-top:10px;margin-top:20px}")
     return f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Fall review brief</title><style>{css}</style></head><body>{brief_body(b)}</body></html>"
@@ -137,7 +139,7 @@ def brief_text(b):
         lines += ["YOUR NOTES", b["notes"], ""]
     if b["admission_pct"] is not None:
         lines += ["HOW PAST VISITS LIKE THIS ENDED",
-                  f"About {b['admission_pct']}% of past visits whose notes read like this ended in hospital admission (all notes: {b['base_pct']}%). "
+                  f"About {b['admission_pct']} in 100 past visits whose notes read like this ended with the person admitted to the hospital (all notes: {b['base_pct']} in 100). "
                   "This describes past visits, not this person.", ""]
     if b["group"]:
         lines += ["STORY GROUP", b["group"], ""]

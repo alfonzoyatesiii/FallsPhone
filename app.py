@@ -1,4 +1,4 @@
-# Fall Case Review Assistant (Streamlit). Run locally with: streamlit run app.py
+# Handrail (Streamlit). Run locally with: streamlit run app.py
 # Claude helped me write this code (see README for what was AI-assisted and what I checked myself).
 import hashlib
 import json
@@ -40,7 +40,11 @@ a { color: var(--blue); }
 .hero { color:#eef3fb; border-radius:20px; padding:36px 32px 30px; margin:6px 0 18px;
   background: radial-gradient(520px 360px at 85% 25%, rgba(224,160,48,.30), rgba(224,160,48,0) 70%), linear-gradient(180deg,#0b1f3a,#10294d); }
 .hero .eyebrow { letter-spacing:.14em; text-transform:uppercase; font-size:.78rem; color:var(--amber); font-weight:600; margin:0 0 10px; }
-.hero h1 { font-family:var(--serif); color:#fff; font-size:clamp(1.9rem,5vw,3rem); line-height:1.1; margin:0 0 12px; padding:0; }
+.hero .brand { display:flex; align-items:center; gap:12px; margin:0 0 6px; }
+.hero h1 { font-family:var(--serif); color:#fff; font-size:clamp(1.9rem,5vw,3rem); line-height:1.1; margin:0; padding:0; }
+.hero .tag { color:#e8c27a; font-style:italic; font-size:1.02rem; margin:0 0 12px; }
+.explain { display:flex; gap:12px; align-items:flex-start; background:#e6eefb; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 14px; }
+.explain p { margin:0; font-size:.95rem; line-height:1.5; }
 .hero .lede { color:#d3dff2; font-size:clamp(1rem,2.4vw,1.2rem); max-width:60ch; margin:0 0 16px; line-height:1.55; }
 .pill { display:inline-block; font-size:.85rem; padding:4px 12px; border-radius:999px; margin:0 8px 6px 0;
   background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.28); color:#e8eefa; }
@@ -124,7 +128,11 @@ div[data-testid="stForm"] { background:var(--card); border:1px solid var(--line)
 .brow .btrack { flex:1; height:14px; border-radius:7px; background:#e3e9f3; overflow:hidden; }
 .brow .bfill { display:block; height:14px; border-radius:7px; background:var(--amber); }
 .brow .bnum { flex:0 0 3.6rem; font-size:.85rem; color:var(--muted); text-align:right; }
-.brief { background:#fff; border:1.5px solid var(--ink); border-radius:8px; padding:6px 22px 14px; margin:0 0 12px; }
+.brief { margin:0 0 12px; }
+.brief .bsec { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 16px 12px; margin:0 0 12px; }
+.brief .bsec.first { border-color:var(--blue); }
+.brief .bsec.key { background:#e6eefb; }
+.brief .bsec h4 { margin:4px 0 4px; }
 .brief h2 { font-size:1.35rem; margin:14px 0 2px; }
 .brief h4 { margin:16px 0 4px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-family:var(--sans); }
 .brief p, .brief li { font-size:.98rem; line-height:1.55; margin:3px 0; }
@@ -198,10 +206,11 @@ div[role="dialog"] a, div[role="dialog"] a * { color:#fff !important; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior:auto !important; transition:none !important; } }
 """
 
-MODE_NAMES = {"facility": "Facility staff", "family": "Family or caregiver", "self": "Myself (older adult)"}
+MODE_NAMES = {"facility": "Facility staff", "family": "Home use", "self": "Home use"}  # facility and self stay only so older saved reviews and the benchmark still load
 DEFAULT_MODE = "family"  # the facility option still exists in agent.py but is no longer offered in the app (see README)
 
 ICON_PATHS = {
+    "shield": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     "moon": '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', "trip": '<path d="M3 17l4-8 4 6 4-10 6 12"/>',
     "body": '<circle cx="12" cy="6" r="3"/><path d="M6 21v-5a6 6 0 0 1 12 0v5"/>', "dizzy": '<circle cx="12" cy="12" r="9"/><path d="M8 9l2 2-2 2M16 9l-2 2 2 2"/>',
     "bed": '<path d="M3 18V7M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6"/>', "alert": '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -221,12 +230,23 @@ def ico(name, color="#1f4e9c", size=24):
             f"stroke-linejoin='round' aria-hidden='true'>{ICON_PATHS[name]}</svg>")
 
 
+H_MARK = ("<svg width='44' height='44' viewBox='0 0 48 48' role='img' aria-label='Handrail logo' style='flex:none'>"
+          "<rect x='9' y='7' width='7' height='34' rx='3.5' fill='#fff'/><rect x='32' y='7' width='7' height='34' rx='3.5' fill='#fff'/>"
+          "<rect x='9' y='19.5' width='30' height='9' rx='4.5' fill='#e0a030'/></svg>")
+
+
 def hero():
-    return ("<div class='hero'><p class='eyebrow'>Falls in older adults</p><h1>Fall Case Review Assistant</h1>"
-            "<p class='lede'>Describe a fall in your own words. The assistant shows similar real emergency-department cases, "
-            "what you can fix at home, and a one-page brief to keep. It is a review aid, not a diagnosis.</p>"
-            "<span class='pill'>Public NEISS 2024 data, adults 65+</span><span class='pill'>Not medical advice</span>"
-            "<span class='pill'>Works on phone and desktop</span></div>")
+    return ("<div class='hero'><p class='eyebrow'>Falls in older adults</p>"
+            f"<div class='brand'>{H_MARK}<h1>Handrail</h1></div>"
+            "<p class='tag'>Support to hold onto after a fall.</p>"
+            "<p class='lede'>Describe a fall in your own words. We show similar real emergency-room cases, what to fix at home, "
+            "and a one-page brief to keep and review with your doctor and family. It is a review aid, not a diagnosis.</p>"
+            "<span class='pill'>Public NEISS 2024 data, adults 65+</span><span class='pill'>Not medical advice</span></div>")
+
+
+def case_explainer():
+    return (f"<div class='explain'>{ico('shield')}<p><b>What is a &ldquo;case&rdquo;?</b><br>A real, anonymous note an emergency room wrote after an older adult fell. "
+            "We search 57,209 cases from 2024 for similarities that read like your fall description.</p></div>")
 
 
 def empty_state():
@@ -295,8 +315,8 @@ def group_card(ctx, show_admission):
     line = ""
     if show_admission:
         rel = TIER_WORDS[tier(ctx["group_admitted_rate"], ctx["overall_admitted_rate"])]
-        line = (f"<p>Among all {ctx['group_size']:,} notes in this group, {ctx['group_admitted_rate'] * 100:.0f}% ended in hospital admission, "
-                f"compared with {ctx['overall_admitted_rate'] * 100:.0f}% of all notes, so this group's admission rate is {rel} average. This describes past emergency-department visits. "
+        line = (f"<p>Among all {ctx['group_size']:,} notes in this group, about {ctx['group_admitted_rate'] * 100:.0f} in 100 ended with the person admitted to the hospital, "
+                f"compared with {ctx['overall_admitted_rate'] * 100:.0f} in 100 of all notes, so this group's rate is {rel} average. This describes past emergency-department visits. "
                 "It does not say what will happen to anyone.</p>")
     return (f"<div class='card'><h3>Story group: {esc(ctx['label'])}</h3>"
             f"<p>{round(ctx['coherence'] * 100)}% of the matched cases fall in this group. Story groups come from a clustering model (K-Means) "
@@ -333,8 +353,8 @@ def admission_card(a, model_info):
     up = esc(", ".join(a["up"])) if a["up"] else "none stood out"
     down = esc(", ".join(a["down"])) if a["down"] else "none stood out"
     return (f"<div class='card'><h3>How past visits like this ended</h3>"
-            f"<p>A text model trained on the 57,209 notes estimates that about <b>{pct}%</b> of past emergency-department visits whose notes read like this one "
-            f"ended in hospital admission (all notes: {base}%). This describes past visits. It is not a prediction for any person.</p>"
+            f"<p>A text model trained on the 57,209 notes estimates that about <b>{pct} in 100</b> past emergency-room visits whose notes read like this one "
+            f"ended with the person admitted to the hospital (all notes: {base} in 100). This describes past visits. It is not a prediction for any person.</p>"
             f"<p class='src'>Words that pushed the estimate up: {up}. Words that pushed it down: {down}. These are word patterns in past notes, not causes. "
             f"On notes held out from training the model scored AUC {model_info['auc']:.2f} (moderate), and its estimates matched the actual admission rates closely across the range.</p></div>")
 
@@ -349,7 +369,15 @@ def footer():
 DATA = Path(__file__).parent / "data"
 BENCH = Path(__file__).parent / "benchmark"
 DEFAULT_RUN_CAP = 8  # AI-powered searches per visitor session, to protect the API budget
-st.set_page_config(page_title="Fall Case Review Assistant", page_icon="🌙", layout="centered")
+def _favicon():
+    try:
+        from PIL import Image
+        return Image.open(Path(__file__).parent / "assets" / "favicon.png")
+    except Exception:  # noqa: BLE001
+        return "🏠"
+
+
+st.set_page_config(page_title="Handrail: a fall review for older adults and their families", page_icon=_favicon(), layout="centered")
 st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 
 EXAMPLES = {
@@ -414,7 +442,7 @@ def story_map(groups, cases):
 
 
 def summary_text(result):
-    lines = [f"Fall Case Review Assistant - {MODE_NAMES[result['mode']]}", f"Description: {result['description']}", ""]
+    lines = [f"Handrail - fall review", f"Description: {result['description']}", ""]
     s = result["summary"]
     if s:
         lines += [s["headline"], ""] + [f"- {i['text']} ({case_labels(', '.join(i['cases']))})" for i in s["what_cases_show"]]
@@ -453,20 +481,10 @@ def clean_entry(raw):
 
 
 # ---------- moving between screens (one screen at a time, like the wireframes) ----------
-SCREENS_FLOW = ("who", "when", "safety", "emergency", "watch", "describe", "path", "results", "explore", "brief")
+SCREENS_FLOW = ("when", "safety", "emergency", "watch", "describe", "path", "results", "explore", "brief")
 SCREENS_WIDE = ("how", "evaluation", "models")
-ROLES = [("family", "Caregiver or relative", "Someone you look after fell"),
-         ("self", "Me, an older adult", "I fell and want to understand it")]
-
-
 def goto(screen):
     st.session_state["screen"] = screen
-
-
-def choose_role(mode):
-    reset_check()
-    st.session_state["_mode"] = mode
-    goto("when")
 
 
 def choose_when(key):
@@ -505,11 +523,6 @@ def start_new_check():
     goto("when")
 
 
-def go_home_asking():
-    """Home while a check is under way asks first, so a misclick does not throw the answers away."""
-    goto("leave")
-
-
 def resume_check():
     goto(st.session_state.get("_resume") or "when")
 
@@ -536,13 +549,11 @@ def layout(narrow):
 
 
 def bottom_nav(screen):
-    here = "check" if screen in FLOW else "home" if screen in ("who", "leave") else "saved" if screen == "saved" else "more"
-    in_flow = screen in FLOW or (screen == "leave" and st.session_state.get("_resume"))
+    here = "check" if screen in FLOW else "saved" if screen == "saved" else "more"
     tabs = [("check", "Check", ":material/search:", st.session_state.get("_resume") or "when"),
-            ("home", "Home", ":material/home:", "leave" if in_flow and screen != "when" else "who"),
             ("saved", "Saved", ":material/menu_book:", "saved"), ("more", "More", ":material/more_horiz:", "more")]
     with st.container(key="bottomnav"):
-        for col, (k, label, icon, target) in zip(st.columns(4), tabs):
+        for col, (k, label, icon, target) in zip(st.columns(3), tabs):
             col.button(label, icon=icon, key=f"nav_{k}", type="primary" if here == k else "secondary", on_click=goto, args=(target,), use_container_width=True)
 
 
@@ -603,10 +614,10 @@ def pattern_card(ctx, show_admission):
     if show_admission:
         g, o = ctx["group_admitted_rate"], ctx["overall_admitted_rate"]
         rel = TIER_WORDS[tier(g, o)]
-        gauge = ("<p class='src' style='margin:10px 0 4px'>ENDED IN HOSPITAL ADMISSION</p><div class='gauge'>"
-                 f"<div class='row'><span>This group</span><b>{g * 100:.0f}%</b></div><div class='tr'><div class='fl' style='width:{g * 100:.0f}%'></div></div>"
-                 f"<div class='row' style='margin-top:8px'><span>All falls in the data</span><b>{o * 100:.0f}%</b></div><div class='tr'><div class='fl g' style='width:{o * 100:.0f}%'></div></div></div>"
-                 f"<p><b>{esc(rel.capitalize())} average.</b> This describes past emergency-department visits, not this person.</p>")
+        gauge = ("<p class='src' style='margin:10px 0 4px'>ADMITTED TO THE HOSPITAL</p><div class='gauge'>"
+                 f"<div class='row'><span>This group</span><b>{g * 100:.0f} in 100</b></div><div class='tr'><div class='fl' style='width:{g * 100:.0f}%'></div></div>"
+                 f"<div class='row' style='margin-top:8px'><span>All falls in the data</span><b>{o * 100:.0f} in 100</b></div><div class='tr'><div class='fl g' style='width:{o * 100:.0f}%'></div></div></div>"
+                 f"<p><b>{esc(rel.capitalize())} average.</b> This describes past emergency-room visits. It does not predict what will happen to this person.</p>")
     return (f"<div class='card'><h3>{esc(ctx['label'])}</h3>"
             f"<p class='src'>{round(ctx['coherence'] * 100)}% of your matched cases fall in this story group. Groups come from a clustering model (K-Means) and are loose, so treat them as a rough guide.</p>{gauge}</div>")
 
@@ -701,20 +712,6 @@ def show_results(result, groups, info):
 
 
 # ---------- screens ----------
-def screen_who():
-    st.markdown(progress(1) + hero(), unsafe_allow_html=True)
-    if st.session_state.get("_resume"):
-        st.markdown("<div class='card'><b>You have a check in progress.</b> Your answers are saved.</div>", unsafe_allow_html=True)
-        st.button("Continue where you left off", key="resume_home", type="primary", icon=":material/play_arrow:", on_click=resume_check, use_container_width=True)
-        st.markdown("### Or start a new check")
-    else:
-        st.markdown("### Who is using this?")
-    for key, title, sub in ROLES:
-        st.markdown(f"<p style='margin:14px 0 4px;color:var(--muted)'>{sub}</p>", unsafe_allow_html=True)
-        st.button(title, key=f"role_{key}", on_click=choose_role, args=(key,), use_container_width=True)
-    st.caption("Not medical advice. In an emergency, call your local emergency number.")
-
-
 def resume_banner(key):
     """Shown on Saved and More while a check is under way, so a stray tap there is one tap from undone."""
     if st.session_state.get("_resume"):
@@ -722,19 +719,14 @@ def resume_banner(key):
         st.button("Continue your check", key=key, type="primary", icon=":material/play_arrow:", on_click=resume_check, use_container_width=True)
 
 
-def screen_leave():
-    st.markdown(progress(1), unsafe_allow_html=True)
-    page_title("Leave this check?", "Your answers are kept. You can pick up right where you stopped.")
-    st.button("Keep going", key="leave_stay", type="primary", icon=":material/arrow_back:", on_click=resume_check, use_container_width=True)
-    st.button("Go to the home screen", key="leave_home", on_click=goto, args=("who",), use_container_width=True)
-    st.button("Throw this check away and start over", key="leave_reset", on_click=start_new_check, use_container_width=True)
-    st.caption("Going home does not delete anything. Only the last button does.")
-
-
 def screen_when():
-    st.markdown(progress(1), unsafe_allow_html=True)
-    st.button("← Back", key="back_who", on_click=goto, args=("who",))
-    page_title("When did the fall happen?", "This tells us what to ask first. It takes one tap.")
+    st.markdown(hero() + case_explainer(), unsafe_allow_html=True)
+    resume = st.session_state.get("_resume")
+    if resume and resume != "when":
+        st.markdown("<div class='card' style='border-color:var(--blue);border-width:2px'><b>You have a check in progress.</b><br>Your answers are saved.</div>", unsafe_allow_html=True)
+        st.button("Continue where you left off", key="resume_home", type="primary", icon=":material/play_arrow:", on_click=resume_check, use_container_width=True)
+        st.button("Start over", key="start_over", on_click=start_new_check, use_container_width=True)
+    st.markdown("### When did the fall happen?")
     for key, label, icon in WHEN_OPTIONS:
         st.button(label, key=f"when_{key}", icon=icon, on_click=choose_when, args=(key,), use_container_width=True)
     st.caption("Not medical advice. In an emergency, call your local emergency number.")
@@ -755,7 +747,7 @@ def screen_emergency():
     st.markdown("<div class='notice safety' role='alert'><h3 style='margin:0 0 8px;color:#5a1410'>Get help now</h3>"
                 "<p style='font-size:1.1rem'>Call emergency services. Stay with the person until help arrives.</p></div>", unsafe_allow_html=True)
     st.markdown("<a class='call' href='tel:911'>Call 911</a>", unsafe_allow_html=True)
-    st.markdown("<div class='card'><b>Come back later.</b> This tool is for reviewing a fall after the person has been seen. It is not emergency help.</div>", unsafe_allow_html=True)
+    st.markdown("<div class='card'><b>Come back later.</b> Handrail is for reviewing a fall after the person has been seen. It is not emergency help.</div>", unsafe_allow_html=True)
     st.button("Actually, everyone is okay", key="emerg_ok", on_click=answer_check, args=("okay",), use_container_width=True)
     st.caption("Not medical advice. Outside the U.S., call your local emergency number.")
 
@@ -763,7 +755,7 @@ def screen_emergency():
 def screen_watch():
     st.markdown(progress(1), unsafe_allow_html=True)
     st.button("← Back", key="back_check", on_click=goto, args=("safety",))
-    page_title("Okay. Keep an eye on them.", "Some problems from a fall, like a head injury, can show up hours later.")
+    page_title("Okay. Keep an eye on them.", "Some problems from a fall, like a head injury, can show up hours or days later.")
     signs = ["New or worsening pain", "Confusion or unusual sleepiness", "Dizziness, fainting or vomiting"]
     st.markdown("<div class='card'><p class='src'><b>GET HELP IF YOU NOTICE</b></p>" + "".join(f"<div class='sign'>{ico('eye')}<span>{t}</span></div>" for t in signs) + "</div>", unsafe_allow_html=True)
     st.markdown("<a class='call' href='tel:911'>Get help now: call 911</a>", unsafe_allow_html=True)
@@ -777,8 +769,8 @@ def screen_describe():
     cap = int(get_secret("MAX_RUNS_PER_SESSION", DEFAULT_RUN_CAP))
     mode = st.session_state.get("_mode", DEFAULT_MODE)
     st.markdown(progress(2), unsafe_allow_html=True)
-    st.button("← Back", key="back_who", on_click=goto, args=("when" if st.session_state.get("_when") else "who",))
-    page_title("Describe the fall", f"{MODE_NAMES[mode]} view")
+    st.button("← Back", key="back_who", on_click=goto, args=("when",))
+    page_title("Describe the fall")
     when = st.session_state.get("_when")
     if when:
         w1, w2 = st.columns([3, 1])
@@ -845,7 +837,7 @@ def screen_path():
     page_title("What would help most right now?", "You'll see the other one next. Both end in one page you can keep.")
     st.markdown("<p style='margin:14px 0 4px;color:var(--muted)'>The CDC home checklist, ordered by what similar cases showed.</p>", unsafe_allow_html=True)
     st.button("Make home safer", key="path_prevention", icon=":material/home:", on_click=choose_first, args=("prevention",), use_container_width=True)
-    st.markdown("<p style='margin:14px 0 4px;color:var(--muted)'>Real emergency-room notes that read like yours.</p>", unsafe_allow_html=True)
+    st.markdown("<p style='margin:14px 0 4px;color:var(--muted)'>Real, anonymous emergency-room cases with similarities to your description.</p>", unsafe_allow_html=True)
     st.button("See similar cases", key="path_cases", icon=":material/search:", on_click=choose_first, args=("cases",), use_container_width=True)
     st.caption("Not medical advice.")
 
@@ -859,7 +851,7 @@ def screen_results():
         st.button("Describe a fall", key="empty_go", type="primary", on_click=goto, args=("describe",), use_container_width=True)
         return
     st.button("← Back", key="back_desc", on_click=goto, args=("describe" if result["status"] in ("needs_input", "no_results") else "path",))
-    page_title("Similar cases", f"{MODE_NAMES[result['mode']]} view")
+    page_title("Similar cases", "Real, anonymous emergency-room cases with similarities to your description.")
     rid = result_id(result) if result["status"] not in ("needs_input", "no_results") else ""
     if result["flags"] and urgent_dialog and rid and st.session_state.get("_urgent_seen") != rid:
         st.session_state["_urgent_seen"] = rid
@@ -912,7 +904,7 @@ def screen_brief():
         st.button("Describe a fall", key="brief_go", type="primary", on_click=goto, args=("describe",), use_container_width=True)
         return
     st.button("← Back", key="back_explore", on_click=goto, args=("results" if st.session_state.get("_first") == "cases" else "explore",))
-    page_title("Your review brief", "One page you can keep. Open the HTML file and print it to save a PDF.")
+    page_title("Your review brief", "One page to keep and review with your doctor and family. Open the HTML file and print it to save a PDF.")
     brief = make_brief(result)
     st.markdown(f"<div class='brief'>{brief_body(brief)}</div>", unsafe_allow_html=True)
     d1, d2 = st.columns(2)
@@ -1074,12 +1066,12 @@ def about_page():
                 "The data covers only people who reached an emergency department, so minor falls are missing, and only 104 notes record a death, too few to model.")
 
 
-SCREENS = {"who": screen_who, "when": screen_when, "safety": screen_safety, "emergency": screen_emergency, "leave": screen_leave, "watch": screen_watch, "path": screen_path, "describe": screen_describe, "results": screen_results, "explore": screen_explore, "brief": screen_brief,
+SCREENS = {"who": screen_when, "when": screen_when, "safety": screen_safety, "emergency": screen_emergency, "watch": screen_watch, "path": screen_path, "describe": screen_describe, "results": screen_results, "explore": screen_explore, "brief": screen_brief,
            "saved": saved_page, "more": screen_more, "how": lambda: screen_info(how_page), "evaluation": lambda: screen_info(evaluation_page),
            "models": lambda: screen_info(about_page)}
-screen = st.session_state.get("screen", "who")
+screen = st.session_state.get("screen", "when")
 if screen not in SCREENS:
-    screen = "who"
+    screen = "when"
 st.markdown(layout(screen not in SCREENS_WIDE), unsafe_allow_html=True)
 if screen in FLOW:
     st.session_state["_resume"] = screen

@@ -51,7 +51,7 @@ def test_brief_sections_follow_the_role():
 
 
 def test_admission_line_only_when_given():
-    assert "ended in hospital admission" in brief_text(make()) and "ended in hospital admission" not in brief_text(make(admission_pct=None))
+    assert "admitted to the hospital" in brief_text(make()) and "admitted to the hospital" not in brief_text(make(admission_pct=None))
 
 
 def test_text_and_html_hold_the_same_facts():
@@ -98,3 +98,11 @@ def test_case_codes_are_spelled_out():
     html, txt = brief_body(b), brief_text(b)
     assert "Case 1 = NEISS record 123" in html and "C1 =" not in html
     assert "Case 1 = NEISS record 123" in txt and "Case 1, Case 2" in txt
+
+
+def test_every_section_is_its_own_card():
+    from brief import build_brief, brief_body, brief_document
+    b = build_brief("home", "Home use", "fell", "h", ["x"], ["t"], [], "my note", 50, 33, "Hip", [{"case_id": "C1", "case_number": "1", "tag": "Stairs"}], happened="Earlier today", checked="everyone seemed okay")
+    body = brief_body(b)
+    assert body.count("class='bsec") >= 9 and "50 in 100" in body
+    assert "bsec" in brief_document(b)

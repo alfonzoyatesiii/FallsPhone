@@ -192,3 +192,14 @@ if __name__ == "__main__":
                 failed += 1
                 print("FAIL", name, type(e).__name__, e)
     sys.exit(1 if failed else 0)
+
+
+def test_red_flag_rules_on_hurried_phrases():
+    import csv
+    from pathlib import Path
+    from agent import detect_red_flags
+    rows = list(csv.DictReader(open(Path(__file__).parent.parent / "benchmark" / "redflag_phrases.csv", encoding="utf-8")))
+    assert len(rows) >= 20
+    for r in rows:
+        want = set(filter(None, r["expected_flags"].split("|")))
+        assert set(detect_red_flags(r["phrase"])) == want, r["phrase"]

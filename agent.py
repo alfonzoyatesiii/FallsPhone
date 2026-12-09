@@ -282,13 +282,14 @@ CATEGORY_LABELS = {
 }
 
 # Red flags are found with plain rules so the safety notice never depends on the AI service.
+# The patterns accept hurried spelling (cant, wont, hed) and everyday phrases (not moving, head bleeding). English only.
 RED_FLAGS = [
-    ("could not get up or lay on the floor for a long time", r"(can.?t|cannot|could ?n.?t|unable to) get up|lay on the floor|lying on the floor|on the floor (for|all)|long lie"),
-    ("hitting the head", r"hit (his|her|my|their|the) head|struck (his|her|my|their|the)? ?head|head (injury|strike|trauma)|bumped (his|her|my|their) head"),
-    ("fainting or passing out", r"faint|passed out|blacked out|black out|unconscious|unresponsive|syncope"),
-    ("severe pain or not being able to put weight on a leg", r"can.?t (put|bear) weight|unable to (stand|walk|bear weight)|severe pain|deformed"),
-    ("a blood thinner", r"blood thinner|warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban"),
-    ("chest pain or trouble breathing", r"chest pain|trouble breathing|short(ness)? of breath"),
+    ("could not get up or lay on the floor for a long time", r"(can.?t|cannot|could ?n.?t|won.?t|unable to|not able to) (get|getting) up|(can.?t|cannot|won.?t|could ?n.?t) (move|stand up)|(not|isn.?t|hasn.?t|won.?t) (be )?(moving|moved|responding)|lay on the floor|lay there|lying on the floor|lying there|on the floor (for|all|since)|been (down|there|on the floor) (for|since|a long)|long lie|stuck on the floor"),
+    ("hitting the head", r"(hit|hitting|bump\w*|bonk\w*|knock\w*|bang\w*|bash\w*|struck|smack\w*|slam\w*|crack\w*) (on |against )?(his |her |my |their |the |our )?(head|hed|forehead|skull|noggin)|(landed|fell|land|fall) (on|onto) (his |her |my |their |the )?head|head (injury|strike|trauma|wound|cut)|head (is |was )?bleed\w*|bleeding (from )?(his |her |the |my )?head|forehead|\bskull\b"),
+    ("fainting or passing out", r"faint|pass(ed|ing)? out|black(ed)? ?out|blackout|collapse\w*|unconscious|unresponsive|not responding|went limp|knocked out|syncope"),
+    ("severe pain or not being able to put weight on a leg", r"(can.?t|cannot|won.?t|could ?n.?t|unable to|not able to) (put|bear|take) (any )?weight|(can.?t|cannot|could ?n.?t|unable to|not able to|won.?t) (stand|walk)\b|severe pain|extreme pain|terrible pain|hurts (really |so |very )?bad|screaming in pain|deformed|leg looks (wrong|twisted|bent)|bone (is )?(sticking|showing)"),
+    ("a blood thinner", r"blood thinner|warfarin|coumadin|eliquis|apixaban|xarelto|rivaroxaban|plavix|clopidogrel"),
+    ("chest pain or trouble breathing", r"chest (pain|hurts|tight\w*|pressure)|(trouble|hard|difficult\w*|struggl\w*) breath\w*|(can.?t|cannot|could ?n.?t|unable to) breathe|short(ness)? of breath|gasping|breathing (hard|fast)"),
 ]
 
 # Words that make a generated item sound like medical advice or a prediction. Items containing them are dropped.
@@ -351,7 +352,7 @@ Notes:
 
 AUDIENCES = {
     "facility": "a fall-prevention coordinator preparing a falls review. Use a neutral, professional tone.",
-    "family": "a family member or caregiver of an older adult. Use plain language at about a 6th-grade reading level and short sentences.",
+    "family": "a family member, caregiver or older adult reviewing a fall at home. Use plain, calm language at about a 6th-grade reading level and short sentences. Do not frighten.",
     "self": "an older adult looking at their own situation. Use plain, respectful, calm language and short sentences. Do not frighten.",
 }
 
