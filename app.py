@@ -186,7 +186,6 @@ div[role="dialog"] a, div[role="dialog"] a * { color:#fff !important; }
 @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
 .slide { animation-duration:.38s; animation-timing-function:ease-out; animation-fill-mode:both; }
 .slide.R0 { animation-name:inR0 } .slide.R1 { animation-name:inR1 } .slide.L0 { animation-name:inL0 } .slide.L1 { animation-name:inL1 }
-.slide .casebox { border-color:inherit }
 .slide .num { background:var(--blue-deep); color:#fff; border-radius:999px; padding:3px 12px; font-weight:700; letter-spacing:.04em }
 @media (prefers-reduced-motion: reduce) { .slide.R0,.slide.R1,.slide.L0,.slide.L1 { animation-name:fadeIn } }
 .casebox { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:18px 18px 16px; margin:0 0 12px; }
@@ -668,12 +667,12 @@ def show_results(result, groups, info):
     dots = "<div class='dots'>" + "".join(f"<span class='{'on' if k == i else ''}'></span>" for k in range(n)) + "</div>"
     age = f"{int(row['age_years'])}-year-old" if row["age_years"] == row["age_years"] else "Age not stated"
     slide = f"slide {st.session_state.get('_case_dir', 'R')}{st.session_state.get('_case_tick', 0) % 2}" if st.session_state.get("_case_tick") else "slide R0"
-    st.markdown(f"<div class='{slide}'><div style='display:flex;justify-content:space-between;align-items:center;margin:0 0 8px'><span class='num'>CASE {i + 1} OF {n}</span>{dots}</div>"
-                "<div class='casebox'><div class='chiprow'>"
+    st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:center;margin:0 0 8px'><span class='num'>CASE {i + 1} OF {n}</span>{dots}</div>"
+                f"<div class='casebox {slide}'><div class='chiprow'>"
                 f"<span class='pillc'>{ico(TAG_ICON.get(row['tag'], 'dot'), size=16)} {esc(CATEGORY_LABELS[row['tag']])}</span>"
                 f"<span class='pillc'>{esc(str(row['location_label']))}</span></div>"
                 f"<p class='line'>{esc(age)} {esc(str(row['sex_label']).lower())}</p>"
-                f"<p class='src' style='margin:0'>Ended in: {esc(str(row['disposition_label']))}</p></div></div>", unsafe_allow_html=True)
+                f"<p class='src' style='margin:0'>Ended in: {esc(str(row['disposition_label']))}</p></div>", unsafe_allow_html=True)
     with st.expander("Read the original note"):
         st.markdown(case_card(row), unsafe_allow_html=True)
         if st.button("This tag looks wrong", key=f"flag_{row['case_id']}_{row['case_number']}"):
