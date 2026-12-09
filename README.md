@@ -1,41 +1,51 @@
-# Fall Case Review Assistant, version 3 (screen-by-screen interface)
+# Fall Case Review Assistant, version 4 (home use)
 
-This is the third version of my DESIGNTK 530 final project. It keeps everything from version 1 (the search over 57,209 NEISS 2024 older-adult fall notes, the nine-step agent, the two machine learning models, and the benchmark). Version 2 added what the user walks away with. This version also rebuilds the interface as one screen at a time, following my wireframes.
+This is the fourth version of my DESIGNTK 530 final project. The search over 57,209 NEISS 2024 older-adult fall notes, the nine-step agent, the two machine learning models, and the benchmark are the same as in version 1. What changed is who the app is for and how a person moves through it.
 
-Version 1 and the full write-up (sections 1 to 6, benchmark results, and the portfolio) are in the main repository: **[link to main repo]**.
+Version 1 and the full write-up (benchmark results and the portfolio) are in the main repository: **[link to main repo]**.
 
-## What changed after my program director's feedback
+## Who it is for now
+I narrowed the app to **people at home**: a family member or caregiver, or an older adult who fell. At Demo Day, reviewers pointed out that facility staff already know the checks, and that families who have less clinical background are the ones who gain most from seeing real cases and a checklist. I took the facility option out of the interface. The code for it is still in `agent.py`, so the pipeline the benchmark tested is unchanged. Facility staff, and families whose relative fell inside a facility ("questions to ask the care team"), are listed as next steps.
+
+## What changed after feedback
 | Feedback | What I did |
 |---|---|
-| Think about what the user walks away with | Every search now ends with a **one-page review brief**: the user's own words, what the similar cases show, the items they ticked, their notes, past outcomes, and the cases used. It downloads as an HTML page (print it to save a PDF) or as text, and it can be saved to Saved reviews. |
-| Use the fall prevention handout | Family and older-adult users get a **Make it safer at home** checklist. The items paraphrase the CDC's home fall prevention checklist (STEADI) and are ordered by what the matched cases mention. Facility staff get a bedside checklist built from the agent's own questions. |
-| Use K-Means for high-risk scenarios | The story groups now say whether their past admission rate is **higher, lower, or close to average**. I did not call them "high risk": the groups come from wording, and their link to admission is weak (AUC 0.61), so they describe past visits, not a person's risk. |
-| Show the factors | A **Factors in these cases** card counts the tags across the matched cases. |
-| Wireframes (phone-style, one step at a time) | The app is now a **flow of screens**: pick who is using it, describe the fall, read similar cases, explore further (checklist), and get the review brief, with a progress bar and Back buttons. A **bottom bar** (Check, Home, Saved, More) switches between the main areas; How it works, Evaluation, and Data and models are under More. The flow sits in a phone-width card, centered on a desktop. If the description has red-flag words (such as a head strike or a blood thinner), an **urgent-notice popup** with a Call 911 link opens first. |
+| Program director: think about what the user walks away with | Every search ends with a **one-page review brief**. It has the user's own words, when the fall happened, what the similar cases show, the items they ticked, their notes, past outcomes, and the cases used. It downloads as an HTML page or as text. |
+| Program director: use the fall prevention handout | A **Make home safer** checklist paraphrases the CDC home fall prevention checklist (STEADI) and puts first the sections the matched cases mention most. |
+| Program director: use K-Means for "high-risk" | Story groups say whether their past admission rate is **higher than, lower than, or close to** the average. I did not call them high risk, because the groups come from wording and only loosely track admission. |
+| Demo Day: narrow the audience | Two roles instead of three (see above). |
+| Demo Day: the app should not be used right after a fall | The first question is **when the fall happened**. For a fall in the last few hours, or if the person is not sure, the app asks whether everyone is okay. If someone is hurt it shows a full-screen "Get help now" card with a Call 911 link and nothing else. If everyone is okay it lists signs that can show up hours later. The red-flag word check still runs on whatever the user types. |
+| Demo Day: let people choose prevention or cases first | After the description the user picks **Make home safer** or **See similar cases**. Whichever comes first, the other is next, and both end in the brief. |
+| Demo Day: make it easier to take in, and think about hurried or anxious users | Results are now three icon cards ("3 of 5 happened at night"), then one case at a time with Previous and Next. The original note, the story-group comparison, and the step-by-step trace sit behind taps. The urgent notice and the recency check come before any reading. |
 
-The agent, the prompts, and the models are unchanged in every version, so the benchmark results in the main repository still describe this version. All the new pieces are code only: no extra AI calls.
+The agent, the prompts, and the models did not change, so the benchmark results in the main repository still describe the search and the safety checks. The new screens are code only, with no extra AI calls.
 
 ## Run it
 ```
 pip install -r requirements.txt
 # add your key to .streamlit/secrets.toml (never commit this file):  OPENAI_API_KEY = "..."   (optional: OPENAI_MODEL = "...")
 streamlit run app.py
-python tests/test_agent.py     # 16 tests with a fake AI client
-python tests/test_brief.py     # 9 tests for the checklist and brief
+python -m pytest tests          # 28 tests, with a fake AI client, no key needed
 ```
-On Streamlit Cloud, put `OPENAI_API_KEY` (and `OPENAI_MODEL` if you use one) under the app's Secrets. Each app has its own secrets, so add them to this app too.
+The theme file must be at `.streamlit/config.toml` (inside the `.streamlit` folder) so the app stays in its light theme. On Streamlit Cloud, put `OPENAI_API_KEY` under the app's Secrets. Each app has its own secrets.
 
 ## Files
 | File | What is in it |
 |---|---|
-| `app.py` | The Streamlit interface: the screens, the bottom bar, and the styling |
-| `agent.py` | Text cleaning, the OpenAI wrapper, keyword search, the admission model, and the nine-step agent (same as version 1) |
-| `brief.py` | The home-safety checklist, the story-group comparison, and the review brief (new) |
-| `build_ml.py` | Rebuilds the story groups and admission evaluation from the NEISS file |
+| `app.py` | The Streamlit screens and styling |
+| `agent.py` | Text cleaning, the OpenAI wrapper, keyword search, the admission model, the red-flag rules, and the nine-step agent |
+| `brief.py` | The home checklist, the story-group comparison, and the review brief |
+| `build_ml.py` | Rebuilds the story groups and the admission evaluation from the NEISS file |
 | `data/` | The notes with their story groups, and the model metrics |
-| `benchmark/` | The 37 cases, the script, and the results from the main repository, used by the Evaluation screen |
-| `docs/agent_workflow.png` | The workflow figure shown on the How it works screen |
+| `benchmark/` | The 37 cases, the script, and the results from the main repository |
+| `docs/agent_workflow.png` | The workflow figure on the How it works screen |
 | `tests/` | Tests for the agent and the brief |
 
 ## Limits
-The checklist is general fall-prevention guidance, not medical advice and not a home assessment. It has not been red-teamed like the AI summaries were. The bottom bar, popup, and phone-width card use Streamlit features that I could only test with stand-ins, so they may look different on different Streamlit versions. The CDC checklist is paraphrased, and a different handout from an emergency room may list other items. Claude helped me write this code; I read and tested it as described in the main repository.
+- The checklist is general fall-prevention guidance, not medical advice and not a home assessment. A different handout from an emergency room may list other items.
+- The recency check and the "Get help now" and "keep an eye on them" wording paraphrase public CDC and National Institute on Aging guidance. I wrote the short lists myself, and they are not a clinical screen.
+- The red-flag word list is English only, and I wrote it myself.
+- The benchmark was run before the audience change and the new screens. It covers the search, the summaries, and the safety checks, not the new flow. I have not run a usability test of the new flow with people yet.
+- I could only test the new screens with stand-ins and then by hand in the deployed app, so they may look different on other Streamlit versions.
+
+Claude helped me write this code. I read it, ran the tests, and went through each screen myself.

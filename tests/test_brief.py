@@ -76,3 +76,15 @@ if __name__ == "__main__":
                 failed += 1
                 print("FAIL", name, type(e).__name__, e)
     sys.exit(1 if failed else 0)
+
+
+def test_brief_shows_when_it_happened_and_check():
+    b = build_brief("home", "Family or caregiver", "Dad tripped on a rug.", "", [], [], [], "", None, None, "", [],
+                    happened="Earlier today", checked="everyone seemed okay")
+    assert "When it happened" in brief_body(b) and "Earlier today" in brief_body(b) and "everyone seemed okay" in brief_body(b)
+    assert "WHEN IT HAPPENED" in brief_text(b)
+
+
+def test_brief_without_when_still_builds():
+    b = build_brief("home", "Family or caregiver", "Dad tripped on a rug.", "", [], [], [], "", None, None, "", [])
+    assert "When it happened" not in brief_body(b)

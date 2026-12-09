@@ -57,11 +57,12 @@ def home_sections(narratives):
     return [s for _, _, s in sorted(scored, key=lambda x: (x[0], x[1]))]
 
 
-def build_brief(kind, role, description, headline, shows, ticked, open_items, notes, admission_pct, base_pct, group_label, cases, when=None):
+def build_brief(kind, role, description, headline, shows, ticked, open_items, notes, admission_pct, base_pct, group_label, cases, when=None, happened="", checked=""):
     """kind is 'bedside' (facility checks) or 'home' (CDC-style home checklist). All text is plain; escaping happens when it is rendered."""
     return {"kind": kind, "role": role, "when": when or datetime.now().strftime("%Y-%m-%d %H:%M"), "description": description[:1200],
             "headline": headline, "shows": list(shows), "ticked": list(ticked), "open": list(open_items), "notes": (notes or "")[:1000].strip(),
-            "admission_pct": admission_pct, "base_pct": base_pct, "group": group_label, "cases": list(cases)}
+            "admission_pct": admission_pct, "base_pct": base_pct, "group": group_label, "cases": list(cases),
+            "happened": happened or "", "checked": checked or ""}
 
 
 def _titles(b):
@@ -76,6 +77,8 @@ def brief_body(b):
     ul = lambda items: "<ul>" + "".join(f"<li>{esc(t)}</li>" for t in items) + "</ul>"
     parts = [f"<h2>Fall review brief</h2><p class='meta'>{esc(b['role'])} &middot; prepared {esc(b['when'])} &middot; no names stored</p>",
              f"<h4>What happened (your words)</h4><p>{esc(b['description'])}</p>"]
+    if b.get("happened"):
+        parts.insert(1, f"<h4>When it happened</h4><p><b>{esc(b['happened'])}</b>" + (f". Checked on them first: {esc(b['checked'])}." if b.get("checked") else "") + "</p>")
     if b["headline"]:
         parts.append(f"<h4>What similar cases show</h4><p><b>{esc(b['headline'])}</b></p>" + (ul(b["shows"]) if b["shows"] else ""))
     parts.append(f"<h4>{tick_title}</h4>" + (ul(b["ticked"]) if b["ticked"] else "<p class='meta'>Nothing ticked.</p>"))
@@ -105,7 +108,10 @@ def brief_document(b):
 
 def brief_text(b):
     tick_title, open_title = _titles(b)
-    lines = ["FALL REVIEW BRIEF", f"{b['role']} - prepared {b['when']} - no names stored", "", "WHAT HAPPENED (YOUR WORDS)", b["description"], ""]
+    lines = ["FALL REVIEW BRIEF", f"{b['role']} - prepared {b['when']} - no names stored", ""]
+    if b.get("happened"):
+        lines += ["WHEN IT HAPPENED", b["happened"] + (f". Checked on them first: {b['checked']}." if b.get("checked") else ""), ""]
+    lines += ["WHAT HAPPENED (YOUR WORDS)", b["description"], ""]
     if b["headline"]:
         lines += ["WHAT SIMILAR CASES SHOW", b["headline"]] + [f"- {t}" for t in b["shows"]] + [""]
     lines += [tick_title.upper()] + ([f"[x] {t}" for t in b["ticked"]] or ["Nothing ticked."]) + [""]
