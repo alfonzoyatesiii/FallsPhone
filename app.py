@@ -186,7 +186,7 @@ div[role="dialog"] a, div[role="dialog"] a * { color:#fff !important; }
 @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
 .slide { animation-duration:.38s; animation-timing-function:ease-out; animation-fill-mode:both; }
 .slide.R0 { animation-name:inR0 } .slide.R1 { animation-name:inR1 } .slide.L0 { animation-name:inL0 } .slide.L1 { animation-name:inL1 }
-.slide .num { background:var(--blue-deep); color:#fff; border-radius:999px; padding:3px 12px; font-weight:700; letter-spacing:.04em }
+.num { display:inline-block; background:var(--blue-deep); color:#fff; border-radius:999px; padding:3px 12px; font-weight:700; letter-spacing:.04em }
 @media (prefers-reduced-motion: reduce) { .slide.R0,.slide.R1,.slide.L0,.slide.L1 { animation-name:fadeIn } }
 .casebox { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:18px 18px 16px; margin:0 0 12px; }
 .casebox .line { font-family:var(--serif); font-size:1.2rem; line-height:1.4; color:var(--blue-deep); font-weight:600; margin:0 0 8px; }
