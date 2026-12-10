@@ -45,6 +45,7 @@ a { color: var(--blue); }
 .hero .tag { color:#e8c27a; font-style:italic; font-size:1.02rem; margin:0 0 12px; }
 .explain { display:flex; gap:12px; align-items:flex-start; background:#e6eefb; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 14px; }
 .explain p { margin:0; font-size:.95rem; line-height:1.5; }
+.explain svg { flex:none; width:26px; height:26px; margin-top:-1px; }
 .hero .lede { color:#d3dff2; font-size:clamp(1rem,2.4vw,1.2rem); max-width:60ch; margin:0 0 16px; line-height:1.55; }
 .pill { display:inline-block; font-size:.85rem; padding:4px 12px; border-radius:999px; margin:0 8px 6px 0;
   background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.28); color:#e8eefa; }
