@@ -134,6 +134,9 @@ div[data-testid="stForm"] { background:var(--card); border:1px solid var(--line)
 .brief .bsec.first { border-color:var(--blue); }
 .brief .bsec.key { background:#e6eefb; }
 .brief .bsec h4 { margin:4px 0 4px; }
+.brief .bsec p { margin:4px 0 8px; }
+.brief .bsec ul { margin:6px 0 4px; padding-left:1.3rem; list-style-position:outside; }
+.brief .bsec li { margin-bottom:6px; }
 .brief h2 { font-size:1.35rem; margin:14px 0 2px; }
 .brief h4 { margin:16px 0 4px; font-size:.78rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-family:var(--sans); }
 .brief p, .brief li { font-size:.98rem; line-height:1.55; margin:3px 0; }
