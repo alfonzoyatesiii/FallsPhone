@@ -75,7 +75,7 @@ ul.items li { margin-bottom:8px; }
 /* case cards */
 .case { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--blue); border-radius:var(--radius); padding:14px 18px 12px; margin:0 0 6px; }
 .case .top { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; margin-bottom:8px; }
-.case .num { font-family:var(--serif); font-weight:700; font-size:1.15rem; color:var(--blue-deep); }
+.case .num { font-family:var(--serif); font-weight:700; font-size:1.05rem; color:#fff; }
 .case .meta { font-size:.9rem; color:var(--muted); }
 .case .narr { background:#eef3fa; border-radius:10px; padding:10px 12px; font-size:.98rem; line-height:1.55; margin:0 0 10px; overflow-wrap:anywhere; }
 .case .narr small { display:block; color:var(--muted); font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
@@ -306,7 +306,7 @@ def case_card(row):
     quote = f"<span class='quote'>from the note: &ldquo;{esc(row['quote'])}&rdquo;</span>" if row["quote"] else ""
     age = f"{int(row['age_years'])}" if row["age_years"] == row["age_years"] else "age n/a"
     sim_kind = "meaning" if row.get("similarity_kind") == "embedding" else "keyword"
-    return (f"<div class='case'><div class='top'><span class='num'>Case #{int(row['rank'])}</span>"
+    return (f"<div class='case'><div class='top'><span class='num'>Case {int(row['rank'])}</span>"
             f"<span class='meta'>NEISS {esc(str(row['case_number']))} &middot; age {esc(age)}, {esc(str(row['sex_label']).lower())} &middot; "
             f"{esc(str(row['location_label']))} &middot; {esc(str(row['disposition_label']))}</span>"
             f"<span class='chip'>{sim_kind} match {row['similarity']:.2f}</span></div>"
